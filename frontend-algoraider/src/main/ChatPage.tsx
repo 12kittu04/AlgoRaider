@@ -1,0 +1,237 @@
+import { useState, useRef, useEffect } from "react";
+import { useAuth } from "../firebase/useAuth";
+import { signOut } from "firebase/auth";
+import { auth } from "../firebase/firebase";
+import AuthModal from "./AuthModal";
+import Sidebar from "./Sidebar";
+import MessageContent from "../components/messagecontent";
+import QuizMode from "../components/quizmode";
+import FileChip from "../components/filechip";
+import { SAMPLE_MESSAGES, SUGGESTED_PROMPTS, CONTEXT_TAGS } from "../assets/mockdata";
+import type { Message } from "../types";
+import "./ChatPage.css";
+
+
+
+interface ChatPageProps {
+  userName: string;
+}
+
+
+export default function ChatPage({ userName }: ChatPageProps) {
+  const [messages, setMessages]     = useState<Message[]>(SAMPLE_MESSAGES);
+  const [input, setInput]           = useState("");
+  const [files, setFiles]           = useState<File[]>([]);
+  const [quizOpen, setQuizOpen]     = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [typing, setTyping]         = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const { user } = useAuth();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const endRef  = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, typing]);
+
+  function handleSend() {
+    const msg = input.trim();
+    if (!msg && files.length === 0) return;
+
+    const userMsg: Message = {
+      id: Date.now(),
+      role: "user",
+      content: msg || "📎 Attached files",
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      attachments: files.map((f) => f.name),
+    };
+
+    setMessages((m) => [...m, userMsg]);
+    setInput("");
+    setFiles([]);
+    setTyping(true);
+
+    setTimeout(() => {
+      setTyping(false);
+      setMessages((m) => [
+        ...m,
+        {
+          id: Date.now() + 1,
+          role: "bot",
+          content:
+            "Great question! Let me break that down for you.\n\nBased on your question, I'd suggest exploring how this connects to what you already know about **Merge Sort**.\n\nWould you like me to:\n- Give a detailed explanation with examples\n- Generate practice code\n- Start a **Quiz** to test your understanding",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    }, 1800);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    if (!e.target.files) return;
+    setFiles((f) => [...f, ...Array.from(e.target.files!)]);
+    e.target.value = "";
+  }
+
+  return (
+    <div className="chat">
+      {sidebarOpen && (
+      <Sidebar userName={user?.displayName || user?.email || "Guest User"} />
+    )}
+      <div className="chat__main">
+        {/* Header */}
+        <header className="chat__header">
+          <button className="chat__icon-btn" onClick={() => setSidebarOpen((o) => !o)}>☰</button>
+
+          <div className="chat__header-info">
+            <div className="chat__header-title">Merge Sort Deep Dive</div>
+            <div className="chat__header-status">
+              <span className="chat__status-dot" />
+              AlgoBot is ready
+            </div>
+          </div>
+
+          <button className="chat__quiz-btn" onClick={() => setQuizOpen(true)}>
+            🧠 Quiz Mode
+          </button>
+          {user ? (
+  <div className="chat__user-chip">
+    <div className="chat__user-avatar">{user.displayName
+  ? user.displayName.split(" ").map((n) => n[0]).join("").toUpperCase()
+  : user.email?.[0].toUpperCase()}
+    </div>
+    <button className="chat__signout" onClick={() => signOut(auth)}>
+      Sign out
+    </button>
+  </div>
+) : (
+  <button
+    className="chat__icon-btn"
+    onClick={() => setAuthOpen(true)}
+    title="Sign in"
+  >
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+  </button>
+)}
+        </header>
+
+        {/* Context chips */}
+        <div className="chat__tags">
+          {CONTEXT_TAGS.map((tag) => (
+            <span key={tag} className="chat__tag">{tag}</span>
+          ))}
+          <span className="chat__tag chat__tag--accent">📎 2 files attached</span>
+        </div>
+
+        {/* Messages */}
+        <div className="chat__messages">
+          {messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={`chat__row ${msg.role === "user" ? "chat__row--user" : ""}`}
+            >
+              <div className={`chat__avatar ${msg.role === "bot" ? "chat__avatar--bot" : ""}`}>
+                {msg.role === "bot" ? "⚡" : "JD"}
+              </div>
+              <div className={`chat__bubble-wrap ${msg.role === "user" ? "chat__bubble-wrap--user" : ""}`}>
+                <div className="chat__meta">
+                  {msg.role === "bot" ? "AlgoBot" : "You"} · {msg.time}
+                </div>
+                <div className={`chat__bubble ${msg.role === "user" ? "chat__bubble--user" : ""}`}>
+                  <MessageContent content={msg.content} />
+                  {msg.attachments && msg.attachments.length > 0 && (
+                    <div className="chat__attachments">
+                      {msg.attachments.map((a) => (
+                        <span key={a} className="chat__attachment">📎 {a}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {typing && (
+            <div className="chat__row">
+              <div className="chat__avatar chat__avatar--bot">⚡</div>
+              <div className="chat__typing">
+                {[0, 0.2, 0.4].map((d, i) => (
+                  <div key={i} className="chat__typing-dot" style={{ animationDelay: `${d}s` }} />
+                ))}
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        {/* Input area */}
+        <div className="chat__input-area">
+          {files.length > 0 && (
+            <div className="chat__files">
+              {files.map((f, i) => (
+                <FileChip
+                  key={i}
+                  name={f.name}
+                  onRemove={() => setFiles((fs) => fs.filter((_, j) => j !== i))}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="chat__input-box">
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept=".pdf,.py,.txt,.md,.js,.ts,.tsx,.cpp,.java"
+              onChange={handleFileChange}
+              style={{ display: "none" }}
+            />
+            <button className="chat__icon-btn" onClick={() => fileRef.current?.click()} title="Attach file">
+              📎
+            </button>
+
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask about any algorithm... (Shift+Enter for new line)"
+              rows={1}
+              className="chat__textarea"
+            />
+
+            <button className="chat__icon-btn" onClick={() => setQuizOpen(true)} title="Start Quiz">
+              🧠
+            </button>
+
+            <button
+              className={`chat__send ${input.trim() || files.length > 0 ? "chat__send--active" : ""}`}
+              onClick={handleSend}
+            >
+              ↑
+            </button>
+          </div>
+
+          <div className="chat__suggestions">
+            {SUGGESTED_PROMPTS.map((s) => (
+              <button key={s} className="chat__suggestion" onClick={() => setInput(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+{quizOpen && <QuizMode onClose={() => setQuizOpen(false)} />}
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+    </div>
+  );
+}

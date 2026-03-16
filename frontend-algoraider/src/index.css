@@ -1,0 +1,59 @@
+@import "./assets/fonts.css";
+
+:root {
+  --color-bg:         #0A0E1A;
+  --color-sidebar:    #0D1120;
+  --color-card:       #111827;
+  --color-card-hover: #151E30;
+  --color-border:     #1E2D45;
+  --color-accent:     #00D4FF;
+  --color-accent2:    #0EA5E9;
+  --color-green:      #10F5A0;
+  --color-purple:     #A78BFA;
+  --color-orange:     #FB923C;
+  --color-text:       #E2E8F0;
+  --color-muted:      #64748B;
+  --color-input-bg:   #0F172A;
+  --font-sans:        'DM Sans', sans-serif;
+  --font-mono:        'JetBrains Mono', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 4px; }
+
+textarea:focus { outline: none; }
+button { font-family: var(--font-sans); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.1); }
+}

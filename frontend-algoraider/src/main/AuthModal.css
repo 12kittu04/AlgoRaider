@@ -1,0 +1,217 @@
+
+.authmodal__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fadeIn 0.15s ease;
+}
+
+.authmodal__modal {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  margin: 16px;
+  padding: 36px 32px 32px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: slideUp 0.2s ease;
+}
+
+.authmodal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.authmodal__close:hover {
+  background: var(--color-card-hover);
+  color: var(--color-text);
+  border-color: var(--color-accent2);
+}
+
+/* ── Logo ────────────────────────────────────────────────── */
+.authmodal__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.authmodal__logo-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0EA5E9, #00D4FF);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.authmodal__logo-text {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+}
+
+/* ── Tabs ────────────────────────────────────────────────── */
+.authmodal__tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 24px;
+}
+
+.authmodal__tab {
+  flex: 1;
+  padding: 8px 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.authmodal__tab--active {
+  background: var(--color-card);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* ── Fields ──────────────────────────────────────────────── */
+.authmodal__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.authmodal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.authmodal__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.authmodal__input {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.authmodal__input::placeholder { color: var(--color-muted); opacity: 0.6; }
+
+.authmodal__input:focus {
+  border-color: #0EA5E9;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+
+/* ── Error ───────────────────────────────────────────────── */
+.authmodal__error {
+  font-size: 13px;
+  color: #f87171;
+  margin: 10px 0 4px;
+  padding: 8px 12px;
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: 8px;
+}
+
+/* ── Submit button ───────────────────────────────────────── */
+.authmodal__btn {
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px 0;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0EA5E9, #00D4FF);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  transition: filter 0.15s, transform 0.15s, opacity 0.15s;
+}
+
+.authmodal__btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+.authmodal__btn:active:not(:disabled) { transform: translateY(0); }
+.authmodal__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.authmodal__btn--loading { opacity: 0.7; cursor: wait; }
+
+/* ── Switch link ─────────────────────────────────────────── */
+.authmodal__switch {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.authmodal__switch-btn {
+  background: none;
+  border: none;
+  color: #0EA5E9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s;
+}
+
+.authmodal__switch-btn:hover { color: #00D4FF; }
+.authmodal__field-row {
+  display: flex;
+  gap: 12px;
+}
+.authmodal__field-row .authmodal__field {
+  flex: 1;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
