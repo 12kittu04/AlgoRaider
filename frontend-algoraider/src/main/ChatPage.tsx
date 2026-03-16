@@ -11,14 +11,7 @@ import { SAMPLE_MESSAGES, SUGGESTED_PROMPTS, CONTEXT_TAGS } from "../assets/mock
 import type { Message } from "../types";
 import "./ChatPage.css";
 
-
-
-interface ChatPageProps {
-  userName: string;
-}
-
-
-export default function ChatPage({ userName }: ChatPageProps) {
+export default function ChatPage() {
   const [messages, setMessages]     = useState<Message[]>(SAMPLE_MESSAGES);
   const [input, setInput]           = useState("");
   const [files, setFiles]           = useState<File[]>([]);
