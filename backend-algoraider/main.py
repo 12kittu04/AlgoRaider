@@ -1,18 +1,19 @@
 from fastapi import FastAPI
 from firebase_admin import initialize_app, credentials
 import google.generativeai as genai
-import os
 from dotenv import load_dotenv
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 from configs.settings import settings
+from firebase.credentials import initialize_firebase
 
 # Load environment variables from .env file
 load_dotenv()
 
-# Initialize Firebase Admin SDK (you need to set up credentials)
-# cred = credentials.Certificate("path/to/serviceAccountKey.json")
-# initialize_app(cred)
+
+# Initialize Firebase Admin SDK
+initialize_firebase()
+
 
 # Configure Gemini API (set your API key)
 # genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
