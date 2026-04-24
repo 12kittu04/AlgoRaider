@@ -1,11 +1,10 @@
 from fastapi import FastAPI
-from firebase_admin import initialize_app, credentials
-import google.generativeai as genai
 from dotenv import load_dotenv
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 from configs.settings import settings
 from firebase.credentials import initialize_firebase
+from routes.chats import router as chat_router
 
 # Load environment variables from .env file
 load_dotenv()
@@ -30,6 +29,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Include chat router
+app.include_router(chat_router, prefix="/api")
 
 @app.get("/")
 async def root():
