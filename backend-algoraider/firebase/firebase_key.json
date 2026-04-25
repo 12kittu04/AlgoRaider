@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "algoraidercapstone",
+  "private_key_id": "960d3968cc6531655e9f7d730fc3d8ddc30d5682",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDrz3UdIQWJkMYx\nu2aLXexzf5KHqE9Da5ld6IK7Uq6+t0wNSiOzuOdaLvFDJshJD8/No6G+910mN8Zs\n/oaDYJav5jsG0u1ZyH/63kB1KUnE1TZpoypJdoCqXsjA2vr4UASYk1mAjvH5Gf42\nwftmH7Ui+MR7SCceFz3fbXvOqdTNjMQTs96Ku1NdLqwkbkSL+pHNq55oSbgGwczt\ng2pz6dWYYMmK3/hEuchxf0R/cokwFfVT+zOXQwl1O5awC//u1KTljAzKdy8mAInr\nW4al/oDwfDrRenRkzxdUdxzAJJFDYlQdKRf6nYEAD0MghIo/0ndoh0uCUodnA9sE\nPW1YqnJ3AgMBAAECggEAAIafyCXNATKHBMVSORydyfseUdY2anM6R3Ze6AM02X5r\n23nwur9dcSMXhqLmou2PMveAip/Qe2xaQudy2UsidH52T090V2NSaSdKgBvBoxR3\n2E6Z5z2l2aaIDVVAMKa4nFLlZj0C8wRoNOZJX28YAUgnyKYy6slJzGNXtjrAyAGj\najPnm6mxipjADK9cdldqRI++RNl++HpN+5CRLpqRZqkWApdLBIhMqAGssaCRRG1G\noEsFFO9Lar6e2lx8HdeR0whj4jrXfYIO4XYfdBwI+ENRIJeBexBSx8xC+6ysZZfO\npn7KrLMglbjbUTfFJbNfaWxQL5X7srbUnDLUQUZ+TQKBgQD2U6IdlP8eppSOuYWh\nB7l2DgVOXVzDq3BUVy0FRGunM36QJWjeThg7EsC13oLDGnLZuLs2sAMA+cGW3qZo\n2T5ISX2SnP6MvP6YrZULH6H76Rkjznm5vIbDdBGyanqZtWY90vB05qs3g0na04fs\nOOUgZK46giU87rUSHFADT8oVxQKBgQD1EhoRlwkmEoeBANEvnJ9m0Cjo56HsWsfk\njGB2n5S9n+Oaa2798tlT+M2JhKpbEnbF/6yJ4n0LpkUFvaE6sPyx+PeMcS0pKwIz\npdUICcKXQha6bel0EPANhtM+850s3KR+9171HRaZiByA2WKjurwUbyYquRkTARzG\nkZtA8CinCwKBgQCfsPJ9iRWn0kinCqEWF0LlxQstlZtJAwDMvMNkEcpU2C5p1sbY\nr/pHec3TWhCd2ayxd3BvcMZRwJj/bRKnEIevJ22wOfVQWkoXwxjH4FcMUD7LFtWV\nUyJu3fWHHD6lHZPN6s2Wi+BeGdAsfEw3GV95k6vcJHltujdLKW255+VUHQKBgER6\n52/s3XCXEug4WzvLrzsihZv3RebuwxaZJ0dedki6ifYXeS9bEeGGD6ESwiuqsCfJ\ntuPctwZvUrA0+f2VgTcWE85Zvb3YN8hI2Ytids6feAxmNCrrpLiS6SqZFl131jto\nUk957lu+jgBvPkH0JyQqnuanTFtkHy9ZdqGhuipbAoGAMi7bUhX/jK85dQY0ge8l\nTd+9jl3Mtkv46dIYUxu9ObDrm91sSwnPqvRRmHtggLhh1rI5MnIn+6J7+deGDTrS\nQTt5qOo1AE/56Mdu6Xn6Zhx61Es99twYNaoZBdw3Qdu0ovDZ0/+GEjFIHXcTf5kp\nxyJ+T0p+5R6xOk3ixu5aLUE=\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk-fbsvc@algoraidercapstone.iam.gserviceaccount.com",
+  "client_id": "112386995119450456457",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40algoraidercapstone.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
