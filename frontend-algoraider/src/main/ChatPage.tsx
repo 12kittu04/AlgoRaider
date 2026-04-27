@@ -27,7 +27,44 @@ const [messages, setMessages] = useState<Message[]>([]);  const [input, setInput
   const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
 const endRef  = useRef<HTMLDivElement>(null);
-const conversationId = useRef(`conv_${Date.now()}`);
+const [refreshSidebar, setRefreshSidebar] = useState(0);
+
+// With this
+const [conversationId, setConversationId] = useState(`conv_${Date.now()}`);
+async function handleLoadChat(convId: string) {
+  try {
+    const token = await getIdToken(user!);
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/conversations/${convId}`, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await res.json();
+
+    // Convert Firestore history to Message format
+    const loaded: Message[] = data.history.map((h: any, i: number) => ({
+      id: i,
+      role: h.role === "user" ? "user" : "bot",
+      content: h.content,
+      time: "",
+    }));
+
+    setMessages(loaded);
+    setConversationId(convId);
+  } catch (err) {
+    console.error("Failed to load conversation", err);
+  }
+}
+useEffect(() => {
+  if (user?.uid) {
+    setConversationId(`conv_${user.uid}_${Date.now()}`);
+  }
+}, [user?.uid]);
+
+function handleNewChat() {
+  setConversationId(`conv_${user?.uid}_${Date.now()}`);
+  setMessages([]);
+  onNewChat?.();
+}
+
 const getInitials = (name: string) =>
   name
     .trim()
@@ -42,18 +79,14 @@ const getInitials = (name: string) =>
 
   async function handleSend() {
 
-  
-  // ... rest of the function
     const msg = input.trim();
 
     if (!msg && files.length === 0) return;
 
-  // Add this check
   if (!user) {
     setAuthOpen(true);
     return;
   }
-    // Show user message immediately
     const userMsg: Message = {
       id: Date.now(),
       role: "user",
@@ -80,7 +113,8 @@ const getInitials = (name: string) =>
         },
         body: JSON.stringify({
           message: msg,
-          conversation_id: conversationId.current,
+          conversation_id: conversationId,
+          user_id: user.uid,
         }),
       });
 
@@ -107,8 +141,11 @@ const getInitials = (name: string) =>
       ]);
     } finally {
       setTyping(false);
+  
+setRefreshSidebar((r) => r + 1);
     }
-  }
+    }
+
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -126,7 +163,14 @@ const getInitials = (name: string) =>
   return (
     <div className="chat">
       {sidebarOpen && (
-      <Sidebar userName={user?.displayName || user?.email || "Guest User"} />
+      
+
+<Sidebar
+  userName={user?.displayName || user?.email || "Guest User"}
+  onNewChat={handleNewChat}
+  onLoadChat={handleLoadChat}
+  refreshTrigger={refreshSidebar}
+/>
     )}
       <div className="chat__main">
         {/* Header */}

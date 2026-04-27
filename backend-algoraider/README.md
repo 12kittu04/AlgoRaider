@@ -103,8 +103,8 @@ Use the `.env.example` file in the same folder as your template. It contains all
 
 You will need to obtain the following:
 
-- **GEMINI_KEY** — your Gemini API key from [Google AI Studio](https://aistudio.google.com/)
-- **GEMINI_MODEL** — the name of the Gemini model you are using
+- **GEMINI_KEY** — GET A GROQ KEY FROM GROQ 
+- **GEMINI_MODEL** — \
 - **FIREBASE_CREDENTIALS** — the relative path to your Firebase service account JSON file
 - **CORS_ORIGINS** — comma separated list of allowed frontend URLs with no spaces
 - **PORT_NUMBER** — use `8000` for local development
