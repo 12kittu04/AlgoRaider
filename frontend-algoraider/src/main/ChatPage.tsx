@@ -104,7 +104,6 @@ const getInitials = (name: string) =>
       // Get Firebase token
       const token = await getIdToken(user!);
 
-      // Call real API
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
         method: "POST",
         headers: {
