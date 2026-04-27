@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
+import { getIdToken } from "firebase/auth";
+import { useAuth } from "../firebase/useAuth";
 import './QuizMode.css';
 
 // ── Types ─────────────────────────────────────────────
@@ -25,6 +27,58 @@ interface FITBQuestion {
   explain: string;
 }
 
+// ── AI Hook ───────────────────────────────────────────
+function useAI() {
+  const { user } = useAuth();
+  const [aiText, setAiText]       = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  async function askAI(prompt: string) {
+    if (!user) { setAiText("Please sign in to use AI explanations."); return; }
+    setAiLoading(true);
+    setAiText(null);
+    try {
+      const token = await getIdToken(user);
+      const res   = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body:    JSON.stringify({ message: prompt, conversation_id: `quiz_${Date.now()}`, user_id: user.uid }),
+      });
+      const data = await res.json();
+      setAiText(data.message ?? "No response from AI.");
+    } catch {
+      setAiText("⚠️ AI tutor is temporarily unavailable. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  function clearAI() { setAiText(null); }
+
+  return { aiText, aiLoading, askAI, clearAI };
+}
+
+// ── AI Panel (shared UI) ──────────────────────────────
+function AIPanel({ aiText, aiLoading, onClose }: { aiText: string | null; aiLoading: boolean; onClose: () => void }) {
+  if (!aiLoading && !aiText) return null;
+  return (
+    <div className="ai-panel">
+      <div className="ai-panel-header">
+        <span className="ai-panel-title">⚡ AlgoBot</span>
+        <button className="ai-panel-close" onClick={onClose}>✕</button>
+      </div>
+      {aiLoading ? (
+        <div className="ai-typing">
+          <span className="ai-dot" style={{ animationDelay: "0s" }} />
+          <span className="ai-dot" style={{ animationDelay: "0.2s" }} />
+          <span className="ai-dot" style={{ animationDelay: "0.4s" }} />
+        </div>
+      ) : (
+        <p className="ai-panel-text">{aiText}</p>
+      )}
+    </div>
+  );
+}
 
 // ── Data ──────────────────────────────────────────────
 const FLASHCARDS: Flashcard[] = [
@@ -54,12 +108,12 @@ const FITB_QUESTIONS: FITBQuestion[] = [
   { template: "Merge Sort requires ___ auxiliary space to hold temporary arrays during merging.", answer: "O(n)", hints: ["O(n)", "O(1)", "O(log n)", "O(n²)"], explain: "We need extra space proportional to the array size for the temp merge arrays." },
 ];
 
-// ── Sub-components ────────────────────────────────────
-
+// ── Flashcard Mode ────────────────────────────────────
 function FlashcardMode() {
-  const [idx, setIdx]       = useState(0);
-  const [flipped, setFlip]  = useState(false);
-  const [done, setDone]     = useState(false);
+  const [idx, setIdx]      = useState(0);
+  const [flipped, setFlip] = useState(false);
+  const [done, setDone]    = useState(false);
+  const { aiText, aiLoading, askAI, clearAI } = useAI();
 
   const card = FLASHCARDS[idx];
   const pct  = Math.round((idx / FLASHCARDS.length) * 100);
@@ -67,17 +121,19 @@ function FlashcardMode() {
   function flipCard() { setFlip(f => !f); }
 
   function handleAnswer(correct: boolean) {
-    if (idx < FLASHCARDS.length - 1) {
-      setIdx(i => i + 1);
-      setFlip(false);
-    } else {
-      setDone(true);
-    }
+    clearAI();
+    if (idx < FLASHCARDS.length - 1) { setIdx(i => i + 1); setFlip(false); }
+    else setDone(true);
   }
 
   function handleNav(dir: number) {
+    clearAI();
     setIdx(i => Math.max(0, Math.min(FLASHCARDS.length - 1, i + dir)));
     setFlip(false);
+  }
+
+  function handleAskAI() {
+    askAI(`I'm studying Merge Sort flashcards. Can you give me a deeper explanation for this question: "${card.q}" — and why the answer is "${card.a}"? Keep it concise and educational.`);
   }
 
   if (done) return (
@@ -86,7 +142,7 @@ function FlashcardMode() {
       <h2 className="complete-title">Set Complete!</h2>
       <p className="complete-sub">You reviewed all {FLASHCARDS.length} Merge Sort flashcards.</p>
       <div className="complete-btns">
-        <button className="btn-outline" onClick={() => { setIdx(0); setFlip(false); setDone(false); }}>🔄 Restart</button>
+        <button className="btn-outline" onClick={() => { setIdx(0); setFlip(false); setDone(false); clearAI(); }}>🔄 Restart</button>
       </div>
     </div>
   );
@@ -116,65 +172,4 @@ function FlashcardMode() {
         </div>
       </div>
 
-      {flipped && (
-        <div className="card-actions">
-          <button className="card-btn btn-still" onClick={() => handleAnswer(false)}>✗ Still Learning</button>
-          <button className="card-btn btn-gotit" onClick={() => handleAnswer(true)}>✓ Got It!</button>
-        </div>
-      )}
-
-      <div className="card-nav">
-        <button className="nav-arrow" onClick={() => handleNav(-1)} disabled={idx === 0}>‹</button>
-        <span className="nav-count">{idx + 1} / {FLASHCARDS.length}</span>
-        <button className="nav-arrow" onClick={() => handleNav(1)} disabled={idx === FLASHCARDS.length - 1}>›</button>
-      </div>
-    </div>
-  );
-}
-
-function MCQMode() {
-  const [idx, setIdx]           = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [submitted, setSubmit]  = useState(false);
-  const [score, setScore]       = useState(0);
-  const [done, setDone]         = useState(false);
-
-  const q = MCQ_QUESTIONS[idx];
-
-  function handleSubmit() {
-    if (selected === null) return;
-    setSubmit(true);
-    if (selected === q.ans) setScore(s => s + 1);
-  }
-
-  function handleNext() {
-    if (idx < MCQ_QUESTIONS.length - 1) {
-      setIdx(i => i + 1);
-      setSelected(null);
-      setSubmit(false);
-    } else {
-      setDone(true);
-    }
-  }
-
-  if (done) {
-    const pct   = Math.round((score / MCQ_QUESTIONS.length) * 100);
-    const emoji = pct === 100 ? "🏆" : pct >= 80 ? "🎯" : "📚";
-    return (
-      <div className="complete-wrap">
-        <div className="complete-emoji">{emoji}</div>
-        <h2 className="complete-title">{pct === 100 ? "Perfect Score!" : pct >= 80 ? "Great Job!" : "Keep Practicing"}</h2>
-        <div className="complete-score">{score} / {MCQ_QUESTIONS.length}</div>
-        <p className="complete-sub">{pct}% correct on Merge Sort MCQ</p>
-        <div className="complete-btns">
-          <button className="btn-outline" onClick={() => { setIdx(0); setSelected(null); setSubmit(false); setScore(0); setDone(false); }}>🔄 Retry</button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mcq-wrap">
-      <div className="progress-wrap">
-        <div className="progress-labels"><span>Question {idx + 1} of {MCQ_QUESTIONS.length}</span><span>Score: {score}/{idx}</span></div>
-        <div className="progres
+      {/* AI Ask Button
