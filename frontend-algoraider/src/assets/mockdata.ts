@@ -13,7 +13,9 @@ export const SAMPLE_MESSAGES: Message[] = [
     content:
       "**Merge Sort** is a divide-and-conquer algorithm with O(n log n) time complexity.\n\nHere's how it works:\n\n1. **Divide** — Split the array in half recursively until each subarray has 1 element\n2. **Conquer** — Single elements are trivially sorted\n3. **Merge** — Combine two sorted subarrays into one sorted array\n\n```python\ndef merge_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    mid = len(arr) // 2\n    left = merge_sort(arr[:mid])\n    right = merge_sort(arr[mid:])\n    return merge(left, right)\n\ndef merge(left, right):\n    result = []\n    i = j = 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            result.append(left[i]); i += 1\n        else:\n            result.append(right[j]); j += 1\n    return result + left[i:] + right[j:]\n```\n\nWould you like me to walk through a visual example, or jump to the quiz?",
     time: "10:42 AM",
+  image: "/mergesort.jpg"
   },
+  
 ];
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
@@ -61,3 +63,4 @@ export const CONTEXT_TAGS = [
   "Python",
   "Divide & Conquer",
 ];
+

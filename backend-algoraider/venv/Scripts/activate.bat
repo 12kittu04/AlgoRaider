@@ -8,7 +8,7 @@ if defined _OLD_CODEPAGE (
     "%SystemRoot%\System32\chcp.com" 65001 > nul
 )
 
-set VIRTUAL_ENV=C:\Users\thoma\OneDrive\Desktop\Java Code\AlgoRaider\backend-algoraider\venv
+set VIRTUAL_ENV=C:\Users\geeth\OneDrive\Desktop\algoraider\backend-algoraider\venv
 
 if not defined PROMPT set PROMPT=$P$G
 

@@ -4,8 +4,8 @@ export interface Message {
   content: string;
   time: string;
   attachments?: string[];
+  image?: string;  
 }
-
 export interface QuizQuestion {
   q: string;
   options: string[];

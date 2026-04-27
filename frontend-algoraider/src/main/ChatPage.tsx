@@ -1,19 +1,24 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../firebase/useAuth";
-import { signOut } from "firebase/auth";
-import { auth } from "../firebase/firebase";
+import { signOut, getIdToken } from "firebase/auth";import { auth } from "../firebase/firebase";
 import AuthModal from "./AuthModal";
 import Sidebar from "./Sidebar";
 import MessageContent from "../components/messagecontent";
 import QuizMode from "../components/quizmode";
 import FileChip from "../components/filechip";
-import { SAMPLE_MESSAGES, SUGGESTED_PROMPTS, CONTEXT_TAGS } from "../assets/mockdata";
+import {SUGGESTED_PROMPTS, CONTEXT_TAGS } from "../assets/mockdata";
 import type { Message } from "../types";
 import "./ChatPage.css";
 
-export default function ChatPage() {
-  const [messages, setMessages]     = useState<Message[]>(SAMPLE_MESSAGES);
-  const [input, setInput]           = useState("");
+interface ChatProps {
+  onNewChat?: () => void;
+  userName?: string;
+}
+
+
+export default function ChatPage({ onNewChat, userName = "Guest User" }: ChatProps) {
+// To this
+const [messages, setMessages] = useState<Message[]>([]);  const [input, setInput]           = useState("");
   const [files, setFiles]           = useState<File[]>([]);
   const [quizOpen, setQuizOpen]     = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -21,16 +26,34 @@ export default function ChatPage() {
   const [authOpen, setAuthOpen] = useState(false);
   const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
-  const endRef  = useRef<HTMLDivElement>(null);
+const endRef  = useRef<HTMLDivElement>(null);
+const conversationId = useRef(`conv_${Date.now()}`);
+const getInitials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
 
-  function handleSend() {
+  async function handleSend() {
+
+  
+  // ... rest of the function
     const msg = input.trim();
+
     if (!msg && files.length === 0) return;
 
+  // Add this check
+  if (!user) {
+    setAuthOpen(true);
+    return;
+  }
+    // Show user message immediately
     const userMsg: Message = {
       id: Date.now(),
       role: "user",
@@ -44,19 +67,47 @@ export default function ChatPage() {
     setFiles([]);
     setTyping(true);
 
-    setTimeout(() => {
-      setTyping(false);
+    try {
+      // Get Firebase token
+      const token = await getIdToken(user!);
+
+      // Call real API
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          message: msg,
+          conversation_id: conversationId.current,
+        }),
+      });
+
+      const data = await res.json();
+
       setMessages((m) => [
         ...m,
         {
           id: Date.now() + 1,
           role: "bot",
-          content:
-            "Great question! Let me break that down for you.\n\nBased on your question, I'd suggest exploring how this connects to what you already know about **Merge Sort**.\n\nWould you like me to:\n- Give a detailed explanation with examples\n- Generate practice code\n- Start a **Quiz** to test your understanding",
+          content: data.message,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
-    }, 1800);
+    } catch (err) {
+      setMessages((m) => [
+        ...m,
+        {
+          id: Date.now() + 1,
+          role: "bot",
+          content: "⚠️ The tutor is temporarily unavailable. Please try again.",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
+      setTyping(false);
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -131,25 +182,33 @@ export default function ChatPage() {
             <div
               key={msg.id}
               className={`chat__row ${msg.role === "user" ? "chat__row--user" : ""}`}
-            >
-              <div className={`chat__avatar ${msg.role === "bot" ? "chat__avatar--bot" : ""}`}>
-                {msg.role === "bot" ? "⚡" : "JD"}
-              </div>
-              <div className={`chat__bubble-wrap ${msg.role === "user" ? "chat__bubble-wrap--user" : ""}`}>
-                <div className="chat__meta">
-                  {msg.role === "bot" ? "AlgoBot" : "You"} · {msg.time}
-                </div>
-                <div className={`chat__bubble ${msg.role === "user" ? "chat__bubble--user" : ""}`}>
-                  <MessageContent content={msg.content} />
-                  {msg.attachments && msg.attachments.length > 0 && (
-                    <div className="chat__attachments">
-                      {msg.attachments.map((a) => (
-                        <span key={a} className="chat__attachment">📎 {a}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+            ><div className={`chat__avatar ${msg.role === "bot" ? "chat__avatar--bot" : ""}`}>
+  {msg.role === "bot" ? "⚡" : getInitials(userName)}
+</div>
+           <div className={`chat__bubble-wrap ${msg.role === "user" ? "chat__bubble-wrap--user" : ""}`}>
+  <div className="chat__meta">
+    {msg.role === "bot" ? "AlgoBot" : "You"} · {msg.time}
+  </div>
+
+  <div className="chat__bubbles-row">
+    <div className={`chat__bubble ${msg.role === "user" ? "chat__bubble--user" : ""}`}>
+      <MessageContent content={msg.content} />
+      {msg.attachments && msg.attachments.length > 0 && (
+        <div className="chat__attachments">
+          {msg.attachments.map((a) => (
+            <span key={a} className="chat__attachment">📎 {a}</span>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {msg.image && (
+      <div className="chat__bubble chat__bubble--image">
+        <img src={msg.image} alt="visual" />
+      </div>
+    )}
+  </div>
+</div>
             </div>
           ))}
 
