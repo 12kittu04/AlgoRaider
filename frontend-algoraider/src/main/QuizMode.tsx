@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { getIdToken } from "firebase/auth";
 import { useAuth } from "../firebase/useAuth";
 import './QuizMode.css';
@@ -6,28 +6,69 @@ import './QuizMode.css';
 // ── Types ─────────────────────────────────────────────
 type QuizMode = "flash" | "mcq" | "fitb";
 
-interface Flashcard {
-  q: string;
-  a: string;
-  detail: string;
-  code?: string;
+interface Flashcard   { q: string; a: string; detail: string; code?: string; }
+interface MCQQuestion { q: string; opts: string[]; ans: number; explain: string; }
+interface FITBQuestion { template: string; answer: string; hints: string[]; explain: string; }
+
+interface GeneratedQuestions {
+  topic: string;
+  flashcards: Flashcard[];
+  mcq: MCQQuestion[];
+  fitb: FITBQuestion[];
 }
 
-interface MCQQuestion {
-  q: string;
-  opts: string[];
-  ans: number;
-  explain: string;
+// ── Props ─────────────────────────────────────────────
+interface QuizModeProps {
+  onClose: () => void;
+  topic?: string; // passed in from chat context — e.g. "Bubble Sort"
 }
 
-interface FITBQuestion {
-  template: string;
-  answer: string;
-  hints: string[];
-  explain: string;
+// ── AI fetch helper ───────────────────────────────────
+async function fetchAI(user: any, prompt: string): Promise<string> {
+  const token = await getIdToken(user);
+  const res   = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
+    method:  "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+    body:    JSON.stringify({ message: prompt, conversation_id: `quiz_gen_${Date.now()}`, user_id: user.uid }),
+  });
+  const data = await res.json();
+  return data.message ?? "";
 }
 
-// ── AI Hook ───────────────────────────────────────────
+// ── Question Generator ────────────────────────────────
+async function generateQuestions(user: any, topic: string): Promise<GeneratedQuestions> {
+  const prompt = `You are a CS tutor. Generate quiz questions about: "${topic}".
+
+Return ONLY valid JSON (no markdown, no explanation) in this exact shape:
+{
+  "topic": "${topic}",
+  "flashcards": [
+    { "q": "question text", "a": "answer text", "detail": "1-2 sentence deeper explanation", "code": "optional short code snippet or empty string" }
+  ],
+  "mcq": [
+    { "q": "question text", "opts": ["A","B","C","D"], "ans": 0, "explain": "why correct answer is right" }
+  ],
+  "fitb": [
+    { "template": "sentence with ___ blank", "answer": "word or phrase", "hints": ["correct","wrong1","wrong2","wrong3"], "explain": "brief explanation" }
+  ]
+}
+
+Rules:
+- flashcards: exactly 6 items
+- mcq: exactly 5 items, ans is 0-based index of correct option
+- fitb: exactly 5 items, hints[0] must be the correct answer
+- All questions must be about "${topic}" specifically
+- code field: include a short relevant snippet if helpful, otherwise use ""
+- Return ONLY the JSON object, nothing else`;
+
+  const raw = await fetchAI(user, prompt);
+
+  // Strip markdown code fences if AI wraps in ```json ... ```
+  const cleaned = raw.replace(/^```(?:json)?\n?/i, "").replace(/\n?```$/, "").trim();
+  return JSON.parse(cleaned) as GeneratedQuestions;
+}
+
+// ── useAI explanation hook ────────────────────────────
 function useAI() {
   const { user } = useAuth();
   const [aiText, setAiText]       = useState<string | null>(null);
@@ -38,14 +79,8 @@ function useAI() {
     setAiLoading(true);
     setAiText(null);
     try {
-      const token = await getIdToken(user);
-      const res   = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
-        method:  "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body:    JSON.stringify({ message: prompt, conversation_id: `quiz_${Date.now()}`, user_id: user.uid }),
-      });
-      const data = await res.json();
-      setAiText(data.message ?? "No response from AI.");
+      const reply = await fetchAI(user, prompt);
+      setAiText(reply || "No response from AI.");
     } catch {
       setAiText("⚠️ AI tutor is temporarily unavailable. Please try again.");
     } finally {
@@ -54,11 +89,10 @@ function useAI() {
   }
 
   function clearAI() { setAiText(null); }
-
   return { aiText, aiLoading, askAI, clearAI };
 }
 
-// ── AI Panel (shared UI) ──────────────────────────────
+// ── AI Panel UI ───────────────────────────────────────
 function AIPanel({ aiText, aiLoading, onClose }: { aiText: string | null; aiLoading: boolean; onClose: () => void }) {
   if (!aiLoading && !aiText) return null;
   return (
@@ -67,80 +101,97 @@ function AIPanel({ aiText, aiLoading, onClose }: { aiText: string | null; aiLoad
         <span className="ai-panel-title">⚡ AlgoBot</span>
         <button className="ai-panel-close" onClick={onClose}>✕</button>
       </div>
-      {aiLoading ? (
-        <div className="ai-typing">
-          <span className="ai-dot" style={{ animationDelay: "0s" }} />
-          <span className="ai-dot" style={{ animationDelay: "0.2s" }} />
-          <span className="ai-dot" style={{ animationDelay: "0.4s" }} />
-        </div>
-      ) : (
-        <p className="ai-panel-text">{aiText}</p>
-      )}
+      {aiLoading
+        ? <div className="ai-typing">
+            <span className="ai-dot" style={{ animationDelay: "0s" }} />
+            <span className="ai-dot" style={{ animationDelay: "0.2s" }} />
+            <span className="ai-dot" style={{ animationDelay: "0.4s" }} />
+          </div>
+        : <p className="ai-panel-text">{aiText}</p>}
     </div>
   );
 }
 
-// ── Data ──────────────────────────────────────────────
-const FLASHCARDS: Flashcard[] = [
-  { q: "What is the time complexity of Merge Sort?", a: "O(n log n)", detail: "Holds for best, average, and worst cases. log n levels × O(n) merge per level.", code: "# T(n) = 2T(n/2) + O(n)\n# → O(n log n) by Master Theorem" },
-  { q: "What is the space complexity of Merge Sort?", a: "O(n)", detail: "Requires auxiliary space proportional to input size for temp arrays during merging.", code: "# O(n) auxiliary space for temp arrays" },
-  { q: "What algorithmic paradigm does Merge Sort use?", a: "Divide and Conquer", detail: "Split recursively until base case (size 1), then merge back in sorted order.", code: "merge_sort(arr):\n  if len(arr) <= 1: return arr\n  mid = len(arr) // 2\n  L = merge_sort(arr[:mid])\n  R = merge_sort(arr[mid:])\n  return merge(L, R)" },
-  { q: "Is Merge Sort a stable sorting algorithm?", a: "Yes — it is stable", detail: "Equal elements keep their original relative order because we prefer left when equal.", code: "if left[i] <= right[j]:  # ← key: <=\n    result.append(left[i])" },
-  { q: "What is the base case of Merge Sort's recursion?", a: "Array of size 0 or 1", detail: "A single element is trivially sorted — this terminates the recursion.", code: "if len(arr) <= 1:\n    return arr  # base case" },
-  { q: "How does the merge step work?", a: "Two-pointer merge into temp array", detail: "Pointers i and j advance through each sorted half, picking the smaller element.", code: "i = j = 0\nwhile i<len(L) and j<len(R):\n    if L[i] <= R[j]: result.append(L[i]); i+=1\n    else: result.append(R[j]); j+=1" },
-  { q: "When is Merge Sort preferred over Quick Sort?", a: "When stability or worst-case guarantee matters", detail: "Merge Sort is always O(n log n). Quick Sort can degrade to O(n²) without randomization.", code: "# Use Merge Sort when:\n# 1. Stable sort needed\n# 2. Linked list sorting\n# 3. External sorting (large files)" },
-  { q: "What is the total work at each level of the recursion tree?", a: "O(n) at every level", detail: "There are log n levels. At each level, all merge operations across all subproblems sum to O(n).", code: "Level 0: 1 merge of n     → O(n)\nLevel 1: 2 merges of n/2  → O(n)\nLevel 2: 4 merges of n/4  → O(n)\n...log n levels total" },
-];
+// ── Loading Screen ────────────────────────────────────
+function GeneratingScreen({ topic }: { topic: string }) {
+  return (
+    <div className="gen-screen">
+      <div className="gen-spinner" />
+      <p className="gen-title">Generating questions…</p>
+      <p className="gen-sub">AlgoBot is building a quiz on <strong>{topic}</strong></p>
+    </div>
+  );
+}
 
-const MCQ_QUESTIONS: MCQQuestion[] = [
-  { q: "Which sorting algorithm uses divide-and-conquer with guaranteed O(n log n) performance?", opts: ["Bubble Sort", "Quick Sort", "Merge Sort", "Heap Sort"], ans: 2, explain: "Merge Sort always achieves O(n log n) in best, average, and worst cases because it always divides the array in half and merges." },
-  { q: "For an array of size n, how many levels deep does Merge Sort's recursion go?", opts: ["O(n)", "O(log n)", "O(n log n)", "O(√n)"], ans: 1, explain: "Dividing by 2 repeatedly until size 1 takes log₂(n) levels. For n=8: 8→4→2→1 = 3 = log₂(8) levels." },
-  { q: "What is the main disadvantage of Merge Sort compared to Quick Sort?", opts: ["Slower on average", "Not stable", "Requires O(n) extra memory", "Doesn't work on linked lists"], ans: 2, explain: "Merge Sort needs O(n) auxiliary space for temp arrays. Quick Sort can sort in-place with just O(log n) stack space." },
-  { q: "When merging two sorted subarrays and both current elements are equal, what should you do?", opts: ["Take from the right", "Take from the left (for stability)", "Skip both", "Take the larger one"], ans: 1, explain: "To maintain stability, always take from the left subarray when elements are equal. This preserves the original relative order." },
-  { q: "What recurrence relation describes Merge Sort's time complexity?", opts: ["T(n) = T(n-1) + O(n)", "T(n) = 2T(n/2) + O(n)", "T(n) = T(n/2) + O(n)", "T(n) = 2T(n-1) + O(1)"], ans: 1, explain: "Two subproblems of half the size [2T(n/2)] plus O(n) to merge. By Master Theorem, this resolves to O(n log n)." },
-];
+// ── Error Screen ──────────────────────────────────────
+function ErrorScreen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="gen-screen">
+      <div className="gen-error-icon">⚠️</div>
+      <p className="gen-title">Couldn't generate questions</p>
+      <p className="gen-sub">Check your connection and try again.</p>
+      <button className="btn-primary" style={{ marginTop: 20 }} onClick={onRetry}>Retry</button>
+    </div>
+  );
+}
 
-const FITB_QUESTIONS: FITBQuestion[] = [
-  { template: "Merge Sort has a time complexity of ___ in all cases, making it predictable.", answer: "O(n log n)", hints: ["O(n log n)", "O(n²)", "O(log n)", "O(n)"], explain: "O(n log n) always — even in the worst case." },
-  { template: "The ___ step combines two sorted subarrays into one sorted array.", answer: "merge", hints: ["merge", "divide", "sort", "split"], explain: "The 'merge' step is where the actual sorting work happens." },
-  { template: "Merge Sort is a ___ algorithm that solves the problem by breaking it into smaller subproblems.", answer: "divide and conquer", hints: ["divide and conquer", "greedy", "dynamic programming", "backtracking"], explain: "Divide and conquer: split, solve recursively, combine results." },
-  { template: "The base case of Merge Sort stops when the array has ___ or fewer elements.", answer: "1", hints: ["1", "0", "2", "n/2"], explain: "An array of size 0 or 1 is already sorted — recursion stops here." },
-  { template: "Merge Sort requires ___ auxiliary space to hold temporary arrays during merging.", answer: "O(n)", hints: ["O(n)", "O(1)", "O(log n)", "O(n²)"], explain: "We need extra space proportional to the array size for the temp merge arrays." },
-];
+// ── Topic Input Screen ────────────────────────────────
+function TopicInputScreen({ defaultTopic, onGenerate }: { defaultTopic: string; onGenerate: (t: string) => void }) {
+  const [val, setVal] = useState(defaultTopic);
+  return (
+    <div className="gen-screen">
+      <div className="gen-bot-icon">🤖</div>
+      <p className="gen-title">What do you want to study?</p>
+      <p className="gen-sub">AlgoBot will generate fresh flashcards, MCQs, and fill-in-the-blanks for any CS topic.</p>
+      <div className="topic-input-row">
+        <input
+          className="topic-input"
+          value={val}
+          onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && val.trim() && onGenerate(val.trim())}
+          placeholder="e.g. Bubble Sort, Binary Trees, Dijkstra…"
+          autoFocus
+        />
+        <button className="btn-primary" onClick={() => val.trim() && onGenerate(val.trim())}>
+          Generate →
+        </button>
+      </div>
+      <div className="topic-chips">
+        {["Bubble Sort","Binary Search","Linked Lists","Quick Sort","BFS & DFS","Dynamic Programming"].map(t => (
+          <button key={t} className="hint-chip" onClick={() => onGenerate(t)}>{t}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // ── Flashcard Mode ────────────────────────────────────
-function FlashcardMode() {
+function FlashcardMode({ cards, topic }: { cards: Flashcard[]; topic: string }) {
   const [idx, setIdx]      = useState(0);
   const [flipped, setFlip] = useState(false);
   const [done, setDone]    = useState(false);
   const { aiText, aiLoading, askAI, clearAI } = useAI();
 
-  const card = FLASHCARDS[idx];
-  const pct  = Math.round((idx / FLASHCARDS.length) * 100);
+  const card = cards[idx];
+  const pct  = Math.round((idx / cards.length) * 100);
 
-  function flipCard() { setFlip(f => !f); }
-
-  function handleAnswer(correct: boolean) {
+  function handleAnswer() {
     clearAI();
-    if (idx < FLASHCARDS.length - 1) { setIdx(i => i + 1); setFlip(false); }
+    if (idx < cards.length - 1) { setIdx(i => i + 1); setFlip(false); }
     else setDone(true);
   }
 
   function handleNav(dir: number) {
     clearAI();
-    setIdx(i => Math.max(0, Math.min(FLASHCARDS.length - 1, i + dir)));
+    setIdx(i => Math.max(0, Math.min(cards.length - 1, i + dir)));
     setFlip(false);
-  }
-
-  function handleAskAI() {
-    askAI(`I'm studying Merge Sort flashcards. Can you give me a deeper explanation for this question: "${card.q}" — and why the answer is "${card.a}"? Keep it concise and educational.`);
   }
 
   if (done) return (
     <div className="complete-wrap">
       <div className="complete-emoji bounce">🎉</div>
       <h2 className="complete-title">Set Complete!</h2>
-      <p className="complete-sub">You reviewed all {FLASHCARDS.length} Merge Sort flashcards.</p>
+      <p className="complete-sub">You reviewed all {cards.length} {topic} flashcards.</p>
       <div className="complete-btns">
         <button className="btn-outline" onClick={() => { setIdx(0); setFlip(false); setDone(false); clearAI(); }}>🔄 Restart</button>
       </div>
@@ -150,16 +201,16 @@ function FlashcardMode() {
   return (
     <div className="flash-wrap">
       <div className="progress-wrap">
-        <div className="progress-labels"><span>{idx} / {FLASHCARDS.length} reviewed</span><span>{pct}%</span></div>
+        <div className="progress-labels"><span>{idx} / {cards.length} reviewed</span><span>{pct}%</span></div>
         <div className="progress-track"><div className="progress-fill" style={{ width: `${pct}%` }} /></div>
       </div>
 
       <p className="flip-hint">👆 Click the card to reveal the answer</p>
 
-      <div className={`card-scene ${flipped ? "card-flipped" : ""}`} onClick={flipCard}>
+      <div className={`card-scene ${flipped ? "card-flipped" : ""}`} onClick={() => setFlip(f => !f)}>
         <div className="card-inner">
           <div className="card-face card-front">
-            <div className="card-badge front-badge">QUESTION {idx + 1} of {FLASHCARDS.length}</div>
+            <div className="card-badge front-badge">QUESTION {idx + 1} of {cards.length}</div>
             <div className="card-text">{card.q}</div>
             <div className="card-detail">Click to reveal answer</div>
           </div>
@@ -172,4 +223,301 @@ function FlashcardMode() {
         </div>
       </div>
 
-      {/* AI Ask Button
+      <div className="ai-ask-row">
+        <button className="ai-ask-btn" disabled={aiLoading}
+          onClick={() => askAI(`Explain this ${topic} flashcard deeper: Q: "${card.q}" A: "${card.a}". Be concise and educational.`)}>
+          {aiLoading ? "⟳ Asking AI…" : "⚡ Ask AI to explain this"}
+        </button>
+      </div>
+
+      <AIPanel aiText={aiText} aiLoading={aiLoading} onClose={clearAI} />
+
+      {flipped && (
+        <div className="card-actions">
+          <button className="card-btn btn-still" onClick={() => { clearAI(); handleAnswer(); }}>✗ Still Learning</button>
+          <button className="card-btn btn-gotit"  onClick={() => { clearAI(); handleAnswer(); }}>✓ Got It!</button>
+        </div>
+      )}
+
+      <div className="card-nav">
+        <button className="nav-arrow" onClick={() => handleNav(-1)} disabled={idx === 0}>‹</button>
+        <span className="nav-count">{idx + 1} / {cards.length}</span>
+        <button className="nav-arrow" onClick={() => handleNav(1)} disabled={idx === cards.length - 1}>›</button>
+      </div>
+    </div>
+  );
+}
+
+// ── MCQ Mode ──────────────────────────────────────────
+function MCQMode({ questions, topic }: { questions: MCQQuestion[]; topic: string }) {
+  const [idx, setIdx]           = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [submitted, setSubmit]  = useState(false);
+  const [score, setScore]       = useState(0);
+  const [done, setDone]         = useState(false);
+  const { aiText, aiLoading, askAI, clearAI } = useAI();
+
+  const q = questions[idx];
+
+  function handleSubmit() {
+    if (selected === null) return;
+    setSubmit(true);
+    const correct = selected === q.ans;
+    if (correct) setScore(s => s + 1);
+    if (!correct)
+      askAI(`I got this ${topic} MCQ wrong. Q: "${q.q}". I chose "${q.opts[selected]}" but correct is "${q.opts[q.ans]}". Explain why in 2-3 sentences.`);
+  }
+
+  function handleNext() {
+    clearAI();
+    if (idx < questions.length - 1) { setIdx(i => i + 1); setSelected(null); setSubmit(false); }
+    else setDone(true);
+  }
+
+  if (done) {
+    const pct   = Math.round((score / questions.length) * 100);
+    const emoji = pct === 100 ? "🏆" : pct >= 80 ? "🎯" : "📚";
+    return (
+      <div className="complete-wrap">
+        <div className="complete-emoji">{emoji}</div>
+        <h2 className="complete-title">{pct === 100 ? "Perfect Score!" : pct >= 80 ? "Great Job!" : "Keep Practicing"}</h2>
+        <div className="complete-score">{score} / {questions.length}</div>
+        <p className="complete-sub">{pct}% correct on {topic} MCQ</p>
+        <div className="complete-btns">
+          <button className="btn-outline" onClick={() => { setIdx(0); setSelected(null); setSubmit(false); setScore(0); setDone(false); clearAI(); }}>🔄 Retry</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mcq-wrap">
+      <div className="progress-wrap">
+        <div className="progress-labels"><span>Question {idx + 1} of {questions.length}</span><span>Score: {score}/{idx}</span></div>
+        <div className="progress-track"><div className="progress-fill" style={{ width: `${(idx / questions.length) * 100}%` }} /></div>
+      </div>
+
+      <div className="mcq-card">
+        <div className="mcq-qlabel">QUESTION {idx + 1}</div>
+        <div className="mcq-qtext">{q.q}</div>
+      </div>
+
+      <div className="mcq-options">
+        {q.opts.map((opt, i) => {
+          let cls = "mcq-opt";
+          if (submitted) {
+            if (i === q.ans)         cls += " opt-correct";
+            else if (i === selected) cls += " opt-wrong";
+          } else if (i === selected) cls += " opt-selected";
+          return (
+            <button key={i} className={cls} onClick={() => !submitted && setSelected(i)} disabled={submitted}>
+              <span className="opt-letter">{String.fromCharCode(65 + i)}</span>{opt}
+            </button>
+          );
+        })}
+      </div>
+
+      {submitted && (
+        <div className={selected === q.ans ? "mcq-explain-correct" : "mcq-explain-wrong"}>
+          {selected === q.ans ? "✓ Correct! " : "✗ Incorrect. "}{q.explain}
+        </div>
+      )}
+
+      <AIPanel aiText={aiText} aiLoading={aiLoading} onClose={clearAI} />
+
+      <div className="mcq-footer">
+        {!submitted
+          ? <button className="btn-primary" onClick={handleSubmit} disabled={selected === null}>Submit Answer</button>
+          : <button className="btn-primary" onClick={handleNext}>{idx < questions.length - 1 ? "Next →" : "See Results"}</button>}
+        {submitted && (
+          <button className="ai-ask-btn" disabled={aiLoading}
+            onClick={() => askAI(`Give me a deeper explanation for this ${topic} question: "${q.q}". Correct answer: "${q.opts[q.ans]}".`)}>
+            {aiLoading ? "⟳ Asking…" : "⚡ Explain more"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── FITB Mode ─────────────────────────────────────────
+function FITBMode({ questions, topic }: { questions: FITBQuestion[]; topic: string }) {
+  const [idx, setIdx]          = useState(0);
+  const [input, setInput]      = useState("");
+  const [submitted, setSubmit] = useState(false);
+  const [score, setScore]      = useState(0);
+  const [done, setDone]        = useState(false);
+  const { aiText, aiLoading, askAI, clearAI } = useAI();
+
+  const q         = questions[idx];
+  const isCorrect = submitted && input.trim().toLowerCase() === q.answer.toLowerCase();
+  const isWrong   = submitted && !isCorrect;
+
+  function handleSubmit() {
+    if (!input.trim()) return;
+    setSubmit(true);
+    if (input.trim().toLowerCase() === q.answer.toLowerCase()) setScore(s => s + 1);
+    else askAI(`I got a ${topic} fill-in-the-blank wrong. Sentence: "${q.template}". I answered "${input}" but correct is "${q.answer}". Explain why in 2-3 sentences.`);
+  }
+
+  function handleNext() {
+    clearAI(); setInput(""); setSubmit(false);
+    if (idx < questions.length - 1) setIdx(i => i + 1);
+    else setDone(true);
+  }
+
+  if (done) {
+    const pct = Math.round((score / questions.length) * 100);
+    return (
+      <div className="complete-wrap">
+        <div className="complete-emoji">✏️</div>
+        <h2 className="complete-title">{pct === 100 ? "Perfect!" : pct >= 80 ? "Well Done!" : "Keep Practicing"}</h2>
+        <div className="complete-score">{score} / {questions.length}</div>
+        <p className="complete-sub">{pct}% correct on {topic} Fill in the Blank</p>
+        <div className="complete-btns">
+          <button className="btn-outline" onClick={() => { setIdx(0); setInput(""); setSubmit(false); setScore(0); setDone(false); clearAI(); }}>🔄 Retry</button>
+        </div>
+      </div>
+    );
+  }
+
+  const parts = q.template.split("___");
+
+  return (
+    <div className="fitb-wrap">
+      <div className="progress-wrap">
+        <div className="progress-labels"><span>Question {idx + 1} of {questions.length}</span><span>Score: {score}/{idx}</span></div>
+        <div className="progress-track"><div className="progress-fill" style={{ width: `${(idx / questions.length) * 100}%` }} /></div>
+      </div>
+
+      <div className="fitb-card">
+        <div className="fitb-label">FILL IN THE BLANK</div>
+        <div className="fitb-sentence">
+          {parts[0]}
+          <span className={`blank ${isCorrect ? "blank-correct" : isWrong ? "blank-wrong" : ""}`}>
+            {submitted ? (isCorrect ? input : q.answer) : (input || "___")}
+          </span>
+          {parts[1]}
+        </div>
+
+        <div className="fitb-input-row">
+          <input
+            className={`fitb-input ${isCorrect ? "fitb-input-ok" : isWrong ? "fitb-input-fail" : ""}`}
+            value={input}
+            onChange={e => !submitted && setInput(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && !submitted && handleSubmit()}
+            placeholder="Type your answer…"
+            disabled={submitted}
+            autoFocus
+          />
+          {!submitted && (
+            <button className="btn-primary" onClick={handleSubmit} disabled={!input.trim()}>Check</button>
+          )}
+        </div>
+
+        {!submitted && (
+          <div className="hint-row">
+            {q.hints.map((h, i) => (
+              <button key={i} className="hint-chip" onClick={() => setInput(h)}>{h}</button>
+            ))}
+          </div>
+        )}
+
+        {submitted && (
+          <div className={`fitb-result ${isCorrect ? "fitb-ok" : "fitb-fail"}`}>
+            {isCorrect ? `✓ Correct! ${q.explain}` : `✗ The answer is "${q.answer}". ${q.explain}`}
+          </div>
+        )}
+      </div>
+
+      <AIPanel aiText={aiText} aiLoading={aiLoading} onClose={clearAI} />
+
+      <div className="fitb-footer">
+        {!submitted ? (
+          <button className="ai-ask-btn" disabled={aiLoading}
+            onClick={() => askAI(`Give me a hint (not the answer) for this ${topic} fill-in-the-blank: "${q.template}"`)}>
+            {aiLoading ? "⟳ Thinking…" : "⚡ AI Hint"}
+          </button>
+        ) : (
+          <button className="btn-primary" onClick={handleNext}>
+            {idx < questions.length - 1 ? "Next →" : "See Results"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Root Component ────────────────────────────────────
+export default function QuizMode({ onClose, topic: initialTopic = "" }: QuizModeProps) {
+  const { user } = useAuth();
+  const [mode, setMode]           = useState<QuizMode>("flash");
+  const [topic, setTopic]         = useState(initialTopic);
+  const [questions, setQuestions] = useState<GeneratedQuestions | null>(null);
+  const [status, setStatus]       = useState<"input" | "loading" | "ready" | "error">(
+    initialTopic ? "loading" : "input"
+  );
+
+  useEffect(() => {
+    if (initialTopic) generate(initialTopic);
+  }, []);
+
+  async function generate(t: string) {
+    if (!user) return;
+    setTopic(t);
+    setStatus("loading");
+    setQuestions(null);
+    try {
+      const q = await generateQuestions(user, t);
+      setQuestions(q);
+      setStatus("ready");
+      setMode("flash");
+    } catch {
+      setStatus("error");
+    }
+  }
+
+  return (
+    <div className="qz-root">
+      <div className="qz-header">
+        <button className="quiz-back" onClick={onClose}>← Back</button>
+        <div className="qz-header-info">
+          <h2>{status === "ready" && questions ? questions.topic : "Quiz Mode"}</h2>
+          <p>{status === "ready" ? `AI-generated · ${questions?.flashcards.length ?? 0} flashcards` : "AI-powered quiz"}</p>
+        </div>
+
+        {status === "ready" && (
+          <div className="mode-tabs">
+            <button className={`mode-tab ${mode === "flash" ? "tab-active" : ""}`} onClick={() => setMode("flash")}>⚡ Flashcards</button>
+            <button className={`mode-tab ${mode === "mcq"   ? "tab-active" : ""}`} onClick={() => setMode("mcq")}>🎯 MCQ</button>
+            <button className={`mode-tab ${mode === "fitb"  ? "tab-active" : ""}`} onClick={() => setMode("fitb")}>✏️ Fill Blank</button>
+          </div>
+        )}
+
+        {status === "ready" && (
+          <button className="btn-outline change-topic-btn" onClick={() => setStatus("input")}>
+            🔄 New Topic
+          </button>
+        )}
+      </div>
+
+      <div className="qz-body">
+        {status === "input"   && <TopicInputScreen defaultTopic={topic} onGenerate={generate} />}
+        {status === "loading" && <GeneratingScreen topic={topic} />}
+        {status === "error"   && <ErrorScreen onRetry={() => generate(topic)} />}
+        {status === "ready" && questions && (
+          <>
+            {mode === "flash" && <FlashcardMode cards={questions.flashcards} topic={questions.topic} />}
+            {mode === "mcq"   && <MCQMode questions={questions.mcq}           topic={questions.topic} />}
+            {mode === "fitb"  && <FITBMode questions={questions.fitb}         topic={questions.topic} />}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+'''
+
+with open('/root/QuizMode.tsx', 'w') as f:
+    f.write(code)
+print(f"Written: {len(code.splitlines())} lines")
