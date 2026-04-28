@@ -516,8 +516,3 @@ export default function QuizMode({ onClose, topic: initialTopic = "" }: QuizMode
     </div>
   );
 }
-'''
-
-with open('/root/QuizMode.tsx', 'w') as f:
-    f.write(code)
-print(f"Written: {len(code.splitlines())} lines")

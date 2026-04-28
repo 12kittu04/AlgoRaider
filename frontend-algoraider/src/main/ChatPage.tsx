@@ -4,7 +4,7 @@ import { signOut, getIdToken } from "firebase/auth";import { auth } from "../fir
 import AuthModal from "./AuthModal";
 import Sidebar from "./Sidebar";
 import MessageContent from "../components/messagecontent";
-import QuizMode from "../components/quizmode";
+import QuizMode from "../main/QuizMode";
 import FileChip from "../components/filechip";
 import {SUGGESTED_PROMPTS, CONTEXT_TAGS } from "../assets/mockdata";
 import type { Message } from "../types";
