@@ -6,9 +6,11 @@ import Sidebar from "./Sidebar";
 import MessageContent from "../components/messagecontent";
 import QuizMode from "../main/QuizMode";
 import FileChip from "../components/filechip";
+import AlgorithmVisualizer from "./AlgorithmVisualizer";
 import {SUGGESTED_PROMPTS, CONTEXT_TAGS } from "../assets/mockdata";
 import type { Message } from "../types";
 import "./ChatPage.css";
+
 
 interface ChatProps {
   onNewChat?: () => void;
@@ -16,20 +18,22 @@ interface ChatProps {
 }
 
 
+
 export default function ChatPage({ onNewChat, userName = "Guest User" }: ChatProps) {
-// To this
 const [messages, setMessages] = useState<Message[]>([]);  const [input, setInput]           = useState("");
   const [files, setFiles]           = useState<File[]>([]);
   const [quizOpen, setQuizOpen]     = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [typing, setTyping]         = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [showViz, setShowViz]             = useState(false);
+  const [vizFullscreen, setVizFullscreen] = useState(false);
   const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
 const endRef  = useRef<HTMLDivElement>(null);
 const [refreshSidebar, setRefreshSidebar] = useState(0);
 
-// With this
+
 const [conversationId, setConversationId] = useState(`conv_${Date.now()}`);
 async function handleLoadChat(convId: string) {
   try {
@@ -39,7 +43,6 @@ async function handleLoadChat(convId: string) {
     });
     const data = await res.json();
 
-    // Convert Firestore history to Message format
     const loaded: Message[] = data.history.map((h: any, i: number) => ({
       id: i,
       role: h.role === "user" ? "user" : "bot",
@@ -59,11 +62,13 @@ useEffect(() => {
   }
 }, [user?.uid]);
 
+
 function handleNewChat() {
   setConversationId(`conv_${user?.uid}_${Date.now()}`);
   setMessages([]);
   onNewChat?.();
 }
+
 
 const getInitials = (name: string) =>
   name
@@ -73,14 +78,14 @@ const getInitials = (name: string) =>
     .join("")
     .toUpperCase();
 
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
 
+
   async function handleSend() {
-
     const msg = input.trim();
-
     if (!msg && files.length === 0) return;
 
   if (!user) {
@@ -101,7 +106,6 @@ const getInitials = (name: string) =>
     setTyping(true);
 
     try {
-      // Get Firebase token
       const token = await getIdToken(user!);
 
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
@@ -140,10 +144,9 @@ const getInitials = (name: string) =>
       ]);
     } finally {
       setTyping(false);
-  
-setRefreshSidebar((r) => r + 1);
+      setRefreshSidebar((r) => r + 1);
     }
-    }
+  }
 
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -153,24 +156,24 @@ setRefreshSidebar((r) => r + 1);
     }
   }
 
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files) return;
     setFiles((f) => [...f, ...Array.from(e.target.files!)]);
     e.target.value = "";
   }
 
+
   return (
     <div className="chat">
       {sidebarOpen && (
-      
-
-<Sidebar
-  userName={user?.displayName || user?.email || "Guest User"}
-  onNewChat={handleNewChat}
-  onLoadChat={handleLoadChat}
-  refreshTrigger={refreshSidebar}
-/>
-    )}
+        <Sidebar
+          userName={user?.displayName || user?.email || "Guest User"}
+          onNewChat={handleNewChat}
+          onLoadChat={handleLoadChat}
+          refreshTrigger={refreshSidebar}
+        />
+      )}
       <div className="chat__main">
         {/* Header */}
         <header className="chat__header">
@@ -187,28 +190,32 @@ setRefreshSidebar((r) => r + 1);
           <button className="chat__quiz-btn" onClick={() => setQuizOpen(true)}>
             🧠 Quiz Mode
           </button>
+          <button className="chat__viz-btn" onClick={() => setShowViz((v) => !v)}>
+            📊 Visualizer
+          </button>
           {user ? (
-  <div className="chat__user-chip">
-    <div className="chat__user-avatar">{user.displayName
-  ? user.displayName.split(" ").map((n) => n[0]).join("").toUpperCase()
-  : user.email?.[0].toUpperCase()}
-    </div>
-    <button className="chat__signout" onClick={() => signOut(auth)}>
-      Sign out
-    </button>
-  </div>
-) : (
-  <button
-    className="chat__icon-btn"
-    onClick={() => setAuthOpen(true)}
-    title="Sign in"
-  >
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-      <circle cx="12" cy="7" r="4"/>
-    </svg>
-  </button>
-)}
+            <div className="chat__user-chip">
+              <div className="chat__user-avatar">
+                {user.displayName
+                  ? user.displayName.split(" ").map((n) => n[0]).join("").toUpperCase()
+                  : user.email?.[0].toUpperCase()}
+              </div>
+              <button className="chat__signout" onClick={() => signOut(auth)}>
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <button
+              className="chat__icon-btn"
+              onClick={() => setAuthOpen(true)}
+              title="Sign in"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </button>
+          )}
         </header>
 
         {/* Context chips */}
@@ -225,33 +232,32 @@ setRefreshSidebar((r) => r + 1);
             <div
               key={msg.id}
               className={`chat__row ${msg.role === "user" ? "chat__row--user" : ""}`}
-            ><div className={`chat__avatar ${msg.role === "bot" ? "chat__avatar--bot" : ""}`}>
-  {msg.role === "bot" ? "⚡" : getInitials(userName)}
-</div>
-           <div className={`chat__bubble-wrap ${msg.role === "user" ? "chat__bubble-wrap--user" : ""}`}>
-  <div className="chat__meta">
-    {msg.role === "bot" ? "AlgoBot" : "You"} · {msg.time}
-  </div>
-
-  <div className="chat__bubbles-row">
-    <div className={`chat__bubble ${msg.role === "user" ? "chat__bubble--user" : ""}`}>
-      <MessageContent content={msg.content} />
-      {msg.attachments && msg.attachments.length > 0 && (
-        <div className="chat__attachments">
-          {msg.attachments.map((a) => (
-            <span key={a} className="chat__attachment">📎 {a}</span>
-          ))}
-        </div>
-      )}
-    </div>
-
-    {msg.image && (
-      <div className="chat__bubble chat__bubble--image">
-        <img src={msg.image} alt="visual" />
-      </div>
-    )}
-  </div>
-</div>
+            >
+              <div className={`chat__avatar ${msg.role === "bot" ? "chat__avatar--bot" : ""}`}>
+                {msg.role === "bot" ? "⚡" : getInitials(userName)}
+              </div>
+              <div className={`chat__bubble-wrap ${msg.role === "user" ? "chat__bubble-wrap--user" : ""}`}>
+                <div className="chat__meta">
+                  {msg.role === "bot" ? "AlgoBot" : "You"} · {msg.time}
+                </div>
+                <div className="chat__bubbles-row">
+                  <div className={`chat__bubble ${msg.role === "user" ? "chat__bubble--user" : ""}`}>
+                    <MessageContent content={msg.content} />
+                    {msg.attachments && msg.attachments.length > 0 && (
+                      <div className="chat__attachments">
+                        {msg.attachments.map((a) => (
+                          <span key={a} className="chat__attachment">📎 {a}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {msg.image && (
+                    <div className="chat__bubble chat__bubble--image">
+                      <img src={msg.image} alt="visual" />
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           ))}
 
@@ -325,7 +331,28 @@ setRefreshSidebar((r) => r + 1);
           </div>
         </div>
       </div>
-{quizOpen && <QuizMode onClose={() => setQuizOpen(false)} />}
+
+      {/* Side panel — sits next to chat, chat narrows naturally */}
+      {showViz && !vizFullscreen && (
+        <div className="chat__viz-panel">
+          <AlgorithmVisualizer
+            onClose={() => setShowViz(false)}
+            isFullscreen={false}
+            onToggleFullscreen={() => setVizFullscreen(true)}
+          />
+        </div>
+      )}
+
+      {/* Fullscreen — covers full viewport */}
+      {showViz && vizFullscreen && (
+        <AlgorithmVisualizer
+          onClose={() => { setShowViz(false); setVizFullscreen(false); }}
+          isFullscreen={true}
+          onToggleFullscreen={() => setVizFullscreen(false)}
+        />
+      )}
+
+      {quizOpen && <QuizMode onClose={() => setQuizOpen(false)} />}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
     </div>
   );
