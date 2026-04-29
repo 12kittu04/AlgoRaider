@@ -1,0 +1,320 @@
+/* ─── Fonts ──────────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&family=Syne:wght@600;800&display=swap');
+
+/* ─── Variables ──────────────────────────────────────────────────────────────── */
+:root {
+  --viz-bg:            #0d0d1f;
+  --viz-bg-alt:        #12121f;
+  --viz-border:        #2a2a4a;
+  --viz-border-soft:   #1e1e35;
+  --viz-accent:        #6366f1;
+  --viz-accent-light:  #a5b4fc;
+  --viz-accent-purple: #8b5cf6;
+  --viz-green:         #22c55e;
+  --viz-red:           #ef4444;
+  --viz-text:          #c9d1e0;
+  --viz-text-dim:      #4a4a6a;
+  --viz-text-muted:    #6a6a8a;
+  --viz-mono:          'JetBrains Mono', monospace;
+  --viz-display:       'Syne', sans-serif;
+}
+
+/* ─── Message Content Wrapper ────────────────────────────────────────────────── */
+.message-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ─── Inline Text ────────────────────────────────────────────────────────────── */
+.message-text {
+  display: block;
+}
+
+/* Step titles */
+.message-text:has(strong) {
+  font-weight: 700;
+}
+
+/* Or better: detect STEP lines */
+.message-text {
+  white-space: pre-wrap;
+}
+
+.message-text span.step-title {
+  color: #facc15; /* yellow */
+  font-weight: 700;
+}
+
+.message-text em {
+  color: var(--viz-accent-light);
+  font-style: italic;
+}
+
+.inline-code {
+  font-family: var(--viz-mono);
+  font-size: 12px;
+  color: var(--viz-accent-light);
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.math-inline {
+  font-family: var(--viz-mono);
+  font-size: 13px;
+  color: #f0abfc;
+  background: rgba(168, 85, 247, 0.08);
+  border-radius: 3px;
+  padding: 0px 4px;
+  font-style: italic;
+}
+
+/* ─── Visualization Panel ────────────────────────────────────────────────────── */
+.viz-panel {
+  margin: 20px 0;
+  background: linear-gradient(145deg, #0d0d1f 0%, #0f0f20 60%, #0c0c1c 100%);
+  border: 1px solid var(--viz-border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(99, 102, 241, 0.05),
+    0 4px 24px rgba(0, 0, 0, 0.4),
+    0 0 60px rgba(99, 102, 241, 0.06);
+  position: relative;
+  transition: box-shadow 0.3s ease;
+}
+
+.viz-panel:hover {
+  box-shadow:
+    0 0 0 1px rgba(99, 102, 241, 0.12),
+    0 4px 32px rgba(0, 0, 0, 0.5),
+    0 0 80px rgba(99, 102, 241, 0.1);
+}
+
+
+.viz-glow-line {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #3b82f6,
+    #22c55e,
+    #f59e0b,
+    transparent
+  );
+}
+/* ─── Header ─────────────────────────────────────────────────────────────────── */
+.viz-header {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+
+.viz-header-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.viz-icon {
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+  flex-shrink: 0;
+}
+
+.viz-title {
+  font-family: var(--viz-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--viz-accent-light);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.viz-header-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.viz-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.viz-status-dot.loading {
+  background: #f59e0b;
+  box-shadow: 0 0 6px #f59e0b;
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.viz-status-dot.active {
+  background: var(--viz-green);
+  box-shadow: 0 0 8px var(--viz-green);
+  animation: pulse 2.5s ease-in-out infinite;
+}
+
+.viz-status-dot.error {
+  background: var(--viz-red);
+  box-shadow: 0 0 6px var(--viz-red);
+}
+
+.viz-badge {
+  font-family: var(--viz-mono);
+  font-size: 10px;
+  color: var(--viz-accent);
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 20px;
+  padding: 2px 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ─── Body ───────────────────────────────────────────────────────────────────── */
+.viz-body {
+  padding: 32px 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 180px;
+}
+
+.viz-diagram-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.viz-diagram-container.viz-diagram-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.viz-diagram-container svg {
+  max-width: 100% !important;
+  height: auto !important;
+  border-radius: 8px;
+}
+
+/* ─── Error State ────────────────────────────────────────────────────────────── */
+.viz-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.viz-error-icon {
+  font-size: 24px;
+  color: var(--viz-red);
+  opacity: 0.8;
+}
+
+.viz-error-text {
+  font-family: var(--viz-mono);
+  font-size: 12px;
+  color: var(--viz-text-muted);
+}
+
+.viz-fallback-code {
+  font-family: var(--viz-mono);
+  font-size: 11px;
+  color: var(--viz-text);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--viz-border-soft);
+  border-radius: 8px;
+  padding: 14px;
+  overflow: auto;
+  width: 100%;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ─── Footer ─────────────────────────────────────────────────────────────────── */
+.viz-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 16px;
+  border-top: 1px solid var(--viz-border-soft);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.viz-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.viz-footer-tag {
+  font-family: var(--viz-mono);
+  font-size: 9px;
+  color: var(--viz-text-dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.viz-footer-sep {
+  color: var(--viz-border);
+  font-size: 10px;
+}
+
+.viz-copy-btn {
+  font-family: var(--viz-mono);
+  font-size: 10px;
+  color: var(--viz-text-dim);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  letter-spacing: 0.04em;
+}
+
+.viz-copy-btn:hover {
+  color: var(--viz-accent-light);
+  border-color: rgba(99, 102, 241, 0.3);
+  background: rgba(99, 102, 241, 0.07);
+}
+
+.viz-copy-btn:active {
+  transform: scale(0.97);
+}
+
+/* ─── Animations ─────────────────────────────────────────────────────────────── */
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.85); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+/* ─── Scrollbar inside viz ───────────────────────────────────────────────────── */
+.viz-fallback-code::-webkit-scrollbar {
+  height: 4px;
+}
+.viz-fallback-code::-webkit-scrollbar-track {
+  background: transparent;
+}
+.viz-fallback-code::-webkit-scrollbar-thumb {
+  background: var(--viz-border);
+  border-radius: 4px;
+}
