@@ -3,7 +3,9 @@ from dependencies.auth import verify_token
 from pydantic import BaseModel
 from services.gemini import get_gemini_response
 from firebase_admin import firestore
+from services.limiter import Limiter
 
+limiter = Limiter()
 router = APIRouter()
 
 class ChatRequest(BaseModel):
@@ -13,6 +15,10 @@ class ChatRequest(BaseModel):
     
 @router.post("/chat")
 async def chat(request: ChatRequest, user=Depends(verify_token)):
+    user_id = user["uid"]
+    allowed, message = limiter.check_limit(user_id)
+    if not allowed:
+        raise HTTPException(status_code = 429, detail = "Too many requests")
     # Here you would implement the logic to handle the chat message,
     # such as saving it to a database or processing it with an AI model.
     gemini_response = get_gemini_response(request.message,request.conversation_id, request.user_id)
