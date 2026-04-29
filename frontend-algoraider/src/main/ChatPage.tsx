@@ -218,8 +218,6 @@ const getInitials = (name: string) =>
           )}
         </header>
 
-        {/* Context chips */}
-        {/* Messages */}
         <div className="chat__messages">
           {messages.map((msg) => (
             <div
@@ -298,7 +296,7 @@ const getInitials = (name: string) =>
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about any algorithm... (Shift+Enter for new line)"
+              placeholder="Ask about any algorithm"
               rows={1}
               className="chat__textarea"
             />

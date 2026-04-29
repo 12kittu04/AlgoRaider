@@ -17,7 +17,6 @@ async def chat(request: ChatRequest, user=Depends(verify_token)):
     # such as saving it to a database or processing it with an AI model.
     gemini_response = get_gemini_response(request.message,request.conversation_id, request.user_id)
     return {"message": gemini_response, "user_id": request.user_id, "conversation_id": request.conversation_id}
-
 @router.get("/conversations")
 async def get_conversations(user=Depends(verify_token)):
     db = firestore.client()
@@ -28,7 +27,11 @@ async def get_conversations(user=Depends(verify_token)):
         .stream()
     
     conversations = []
+
     for doc in docs:
+        if doc.id.startswith("quiz_gen"):
+            continue
+
         data = doc.to_dict()
         conversations.append({
             "conversation_id": doc.id,

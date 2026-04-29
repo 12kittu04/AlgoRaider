@@ -39,7 +39,7 @@ function MermaidPanel({ code }: { code: string }) {
     if (ref.current) {
       const cleanCode = code
   .replace(/-->\|[^|]+\|>?/g, "-->")   // remove edge labels like -->|left|>
-  .replace(/style\s+\w+\s+fill:[^\n]+/g, "") // remove style lines (optional)
+  .replace(/style\s+\w+\s+fill:[^\n]+/g, "") 
   .trim();
       mermaid
         .render(id, cleanCode)

@@ -17,25 +17,22 @@ interface GeneratedQuestions {
   fitb: FITBQuestion[];
 }
 
-// ── Props ─────────────────────────────────────────────
 interface QuizModeProps {
   onClose: () => void;
   topic?: string; // passed in from chat context — e.g. "Bubble Sort"
 }
 
-// ── AI fetch helper ───────────────────────────────────
 async function fetchAI(user: any, prompt: string): Promise<string> {
   const token = await getIdToken(user);
   const res   = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
     method:  "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-    body:    JSON.stringify({ message: prompt, conversation_id: `quiz_gen_${Date.now()}`, user_id: user.uid }),
+    body:    JSON.stringify({ message: prompt, conversation_id: `quiz_gen_${Date.now()}`, user_id: user.uid, no_store: true }),
   });
   const data = await res.json();
   return data.message ?? "";
 }
 
-// ── Question Generator ────────────────────────────────
 async function generateQuestions(user: any, topic: string): Promise<GeneratedQuestions> {
   const prompt = `You are a CS tutor. Generate quiz questions about: "${topic}".
 
@@ -63,12 +60,10 @@ Rules:
 
   const raw = await fetchAI(user, prompt);
 
-  // Strip markdown code fences if AI wraps in ```json ... ```
   const cleaned = raw.replace(/^```(?:json)?\n?/i, "").replace(/\n?```$/, "").trim();
   return JSON.parse(cleaned) as GeneratedQuestions;
 }
 
-// ── useAI explanation hook ────────────────────────────
 function useAI() {
   const { user } = useAuth();
   const [aiText, setAiText]       = useState<string | null>(null);
@@ -92,7 +87,6 @@ function useAI() {
   return { aiText, aiLoading, askAI, clearAI };
 }
 
-// ── AI Panel UI ───────────────────────────────────────
 function AIPanel({ aiText, aiLoading, onClose }: { aiText: string | null; aiLoading: boolean; onClose: () => void }) {
   if (!aiLoading && !aiText) return null;
   return (
@@ -112,7 +106,6 @@ function AIPanel({ aiText, aiLoading, onClose }: { aiText: string | null; aiLoad
   );
 }
 
-// ── Loading Screen ────────────────────────────────────
 function GeneratingScreen({ topic }: { topic: string }) {
   return (
     <div className="gen-screen">
